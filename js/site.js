@@ -1,19 +1,12 @@
-// site.js: page-level behaviour. Top bar, the intro moment, themes, uptime,
-// achievements, the live "latest merged" line and the noclip ESP overlay.
+// site.js: page-level behaviour. Switching between the title screen, the game and
+// the codex; themes; uptime; achievements; the live "latest merged" line.
 
 (() => {
   const REDUCED = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-
-  // ---------------------------------------------------------------- top bar
-  const topbar = document.getElementById("topbar");
-  const onScroll = () => topbar.classList.toggle("scrolled", window.scrollY > 40);
-  window.addEventListener("scroll", onScroll, { passive: true });
-  onScroll();
+  const body = document.body;
 
   // ------------------------------------------------------------ intro moment
-  // The title rises while the landscape's exposure comes up. Fonts first, so it
-  // doesn't rise twice.
-  const ready = () => requestAnimationFrame(() => document.body.classList.add("ready"));
+  const ready = () => requestAnimationFrame(() => body.classList.add("ready"));
   if (document.fonts && document.fonts.ready && !REDUCED) {
     Promise.race([document.fonts.ready, new Promise((r) => setTimeout(r, 900))]).then(ready);
   } else {
@@ -24,6 +17,136 @@
   if (yearEl) {
     yearEl.textContent = String(new Date().getFullYear());
   }
+
+  // ------------------------------------------------- title, game and codex
+  const gameEl = document.getElementById("game");
+  const codexEl = document.getElementById("codex");
+  const menu = document.querySelector(".title-menu");
+  const contBtn = menu?.querySelector('[data-act="continue"]');
+  const newLabel = menu?.querySelector(".new-label");
+
+  function refreshMenu() {
+    const has = window.game?.hasSave?.();
+    if (contBtn) contBtn.hidden = !has;
+    if (newLabel) newLabel.textContent = has ? "New game" : "Play";
+    try {
+      const s = JSON.parse(localStorage.getItem("jy-save") || "null");
+      codexEl?.classList.toggle("attic-found", !!(s && s.crackBroken));
+    } catch (e) {
+      // ignore
+    }
+  }
+
+  function startGame(fresh) {
+    if (!window.game) return;
+    if (fresh && window.game.hasSave() && !confirmFresh()) return;
+    body.classList.remove("mode-title");
+    body.classList.add("mode-game");
+    gameEl.hidden = false;
+    window.game.start(fresh);
+  }
+
+  // a new game wipes the save: ask once, in the menu itself rather than a browser dialog
+  let armed = false;
+  function confirmFresh() {
+    if (armed) {
+      armed = false;
+      return true;
+    }
+    armed = true;
+    if (newLabel) newLabel.textContent = "New game: press again to wipe your save";
+    setTimeout(() => {
+      armed = false;
+      refreshMenu();
+    }, 3500);
+    return false;
+  }
+
+  function showTitle() {
+    window.game?.stop();
+    body.classList.remove("mode-game", "codex-open");
+    body.classList.add("mode-title");
+    gameEl.hidden = true;
+    refreshMenu();
+    setTimeout(() => menu?.querySelector(".menu-item:not([hidden])")?.focus({ preventScroll: true }), 60);
+  }
+
+  let codexReturn = null;
+  function openCodex(hash) {
+    refreshMenu();
+    codexReturn = document.activeElement;
+    body.classList.add("codex-open");
+    codexEl.scrollTop = 0;
+    if (hash) {
+      document.getElementById(hash)?.scrollIntoView({ block: "start" });
+    }
+    setTimeout(() => codexEl.focus({ preventScroll: true }), 30);
+  }
+  function closeCodex() {
+    body.classList.remove("codex-open");
+    if (codexReturn && document.contains(codexReturn)) codexReturn.focus({ preventScroll: true });
+    else if (body.classList.contains("mode-game")) document.getElementById("gameCanvas")?.focus({ preventScroll: true });
+  }
+  window.showTitle = showTitle;
+  window.openCodex = openCodex;
+  window.closeCodex = closeCodex;
+
+  menu?.addEventListener("click", (e) => {
+    const b = e.target.closest(".menu-item");
+    if (!b) return;
+    const act = b.dataset.act;
+    if (act === "continue") startGame(false);
+    else if (act === "new") startGame(true);
+    else if (act === "codex") openCodex();
+    else if (act === "console") window.openConsole?.();
+  });
+
+  // arrow keys walk the menu, like a game's would
+  document.addEventListener("keydown", (e) => {
+    if (!body.classList.contains("mode-title") || body.classList.contains("codex-open") || body.classList.contains("console-open")) return;
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const items = Array.from(menu.querySelectorAll(".menu-item:not([hidden])"));
+    const i = items.indexOf(document.activeElement);
+    const next = e.key === "ArrowDown" ? (i + 1) % items.length : (i - 1 + items.length) % items.length;
+    items[i < 0 ? 0 : next].focus();
+    window.sfx?.play("blip");
+    e.preventDefault();
+  });
+
+  document.querySelectorAll("[data-open-codex]").forEach((el) =>
+    el.addEventListener("click", (e) => {
+      e.preventDefault();
+      openCodex();
+    })
+  );
+  document.getElementById("codexClose")?.addEventListener("click", closeCodex);
+  codexEl?.addEventListener("keydown", (e) => {
+    if (e.key === "Escape" && body.classList.contains("codex-open") && !body.classList.contains("console-open")) {
+      e.stopPropagation();
+      closeCodex();
+    }
+  });
+  // codex links jump inside the codex rather than touching the page's hash
+  codexEl?.querySelectorAll('.codex-toc a[href^="#"]').forEach((a) =>
+    a.addEventListener("click", (e) => {
+      if (!document.documentElement.classList.contains("js")) return;
+      e.preventDefault();
+      document.getElementById(a.getAttribute("href").slice(1))?.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" });
+    })
+  );
+
+  // the skip link and deep links like #codex-engine open the codex
+  if (location.hash.startsWith("#codex")) {
+    const h = location.hash.slice(1);
+    setTimeout(() => openCodex(h === "codex" ? null : h), 50);
+  }
+
+  refreshMenu();
+  setTimeout(() => {
+    if (body.classList.contains("mode-title") && !body.classList.contains("codex-open")) {
+      menu?.querySelector(".menu-item:not([hidden])")?.focus({ preventScroll: true });
+    }
+  }, 1400);
 
   // ------------------------------------------------------------------ themes
   const THEMES = ["lamp", "ember", "moss", "ice"];
@@ -66,17 +189,17 @@
 
   // ------------------------------------------------------------ achievements
   const ACHIEVEMENTS = [
+    { id: "firstblood", title: "Hello, World", how: "Squashed your first bug." },
+    { id: "nohit", title: "Zero warnings", how: "Cleared a room without taking a hit." },
+    { id: "allrooms", title: "Full coverage", how: "Cleared every project room." },
+    { id: "boss", title: "Shipped", how: "Beat Scope Creep." },
+    { id: "secret", title: "Ghidra'd", how: "Found the room behind the wall." },
+    { id: "vim", title: "Escaped vim", how: "Got out of the vim room. Most don't." },
+    { id: "dead", title: "Core dumped", how: "Died once. It happens." },
     { id: "console", title: "Tilde", how: "Opened the console." },
-    { id: "lantern", title: "Make a wish", how: "Released a lantern." },
-    { id: "lamplighter", title: "Lamplighter", how: "Released ten lanterns." },
-    { id: "pilot", title: "Pilot", how: "Took the camera for a flight." },
-    { id: "xray", title: "X-ray", how: "Switched the render view." },
-    { id: "bedtime", title: "Bedtime", how: "Turned off the cottage lights." },
-    { id: "vim", title: "Escaped vim", how: "Got out of vim. Most don't." },
     { id: "noclip", title: "Wallhack", how: "Turned on noclip." },
+    { id: "lamplighter", title: "Lamplighter", how: "Released ten lanterns on the title screen." },
     { id: "twin", title: "Small talk", how: "Talked to the digital twin." },
-    { id: "train", title: "Choo choo", how: "Mistyped ls." },
-    { id: "konami", title: "Thirty lives", how: "Entered the Konami code." },
     { id: "panic", title: "Kernel panic", how: "Ran sudo rm -rf / and lived." },
   ];
   let unlocked = [];
@@ -233,6 +356,9 @@
     }
   }
 
+  window.addEventListener("game:read", (e) => {
+    if (e.detail?.id === "engine") loadLive();
+  });
   if (live && "IntersectionObserver" in window) {
     const io = new IntersectionObserver(
       (entries) => {
@@ -246,35 +372,6 @@
     io.observe(live.parentElement);
   }
 
-  // ----------------------------------------------------------- noclip (ESP)
-  // Labels every [data-esp] element like the AssaultCube cheat did:
-  // name, distance from the middle of the screen, and a health bar.
-  let espTimer = null;
-  function updateEsp() {
-    const cy = window.innerHeight / 2;
-    document.querySelectorAll("[data-esp]").forEach((el, i) => {
-      const r = el.getBoundingClientRect();
-      const d = Math.abs(r.top + r.height / 2 - cy) / 42;
-      el.setAttribute("data-dist", d.toFixed(1));
-      if (!el.style.getPropertyValue("--hp")) {
-        el.style.setProperty("--hp", `${40 + ((i * 37) % 61)}%`);
-      }
-    });
-  }
-  window.setNoclip = (on) => {
-    document.body.classList.toggle("noclip", on);
-    if (on) {
-      updateEsp();
-      window.addEventListener("scroll", updateEsp, { passive: true });
-      espTimer = setInterval(updateEsp, 500);
-      window.achieve("noclip");
-    } else {
-      window.removeEventListener("scroll", updateEsp);
-      clearInterval(espTimer);
-    }
-    return on;
-  };
-
   // ------------------------------------------------------- devtools greeting
   console.log(
     "%c\n" +
@@ -287,8 +384,8 @@
   );
   console.log(
     "%cyou found the debug port.\n" +
-      "%cthere's a better shell on the page: press ~.\n" +
-      "since you're here: try  noclip,  vim,  or  sudo rm -rf /\n\n" +
+      "%cthere's a better shell in the page: press ~.\n" +
+      "since you're here: start a game, then try  noclip,  god  or  give vulkan\n\n" +
       "mail: yangtianzhuo970425@gmail.com",
     "color:#7be495; font-weight:bold; font-family:monospace;",
     "color:#9aa3cc; font-family:monospace;"

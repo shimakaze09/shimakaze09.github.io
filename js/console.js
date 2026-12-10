@@ -1,6 +1,7 @@
 // console.js: the drop-down console. Press ~ (or the Console button) anywhere.
-// A small shell with a virtual filesystem, the digital twin, engine-style r_ commands
-// for the hero renderer, and the easter eggs that have been here since the first commit.
+// A small shell with a virtual filesystem, the digital twin, Quake-style cheats for the
+// game, r_ commands for the title screen's renderer, and the easter eggs that have been
+// here since the site's first commit.
 
 (() => {
   const consoleEl = document.getElementById("console");
@@ -147,7 +148,7 @@
         "bgfx (Vulkan proven), SDL3, Dear ImGui, Lua 5.4, miniaudio.\n" +
         "No exceptions, no RTTI, dependencies point down, the simulation owns time.\n" +
         "AI agents can drive it over MCP.\n" +
-        "run `open engine` to jump to it.",
+        "run `open engine` to read more, or find its room east of Spawn.",
     },
     "projects/ember-watch": { type: "dir" },
     "projects/ember-watch/README.md": {
@@ -156,7 +157,7 @@
         "# Ember Watch\n" +
         "An action roguelike set inside bedtime stories. Unity 6, made solo as Kiln & Key.\n" +
         "Not released yet. No, you can't have a build. (Ask nicely by email.)\n" +
-        "try `lights` once you've scrolled to the cottage.",
+        "its room is south of Spawn, and it's dark in there.",
     },
     "projects/tactics-rpg": { type: "dir" },
     "projects/tactics-rpg/README.md": {
@@ -294,46 +295,59 @@
   const HELP_TEXT =
     '<span class="hl">the basics</span>\n' +
     "  help              this text\n" +
+    "  play              start (or continue) the game\n" +
+    "  open &lt;entry&gt;      read a codex entry: engine, ember, tactics, research, ...\n" +
     "  whoami, neofetch  who's here\n" +
-    "  ls [-a] [dir]     list files\n" +
-    "  cat &lt;file&gt;        read a file\n" +
-    "  nano &lt;file&gt;       edit or create a file (kept in your browser)\n" +
-    "  open &lt;section&gt;    jump to engine, ember, work, rules, about, contact\n" +
+    "  ls, cat, nano     poke at the files (edits stay in your browser)\n" +
     "  contact           how to reach me\n" +
     "  twin              talk to my digital twin (a live AI)\n" +
     "  achievements      what you've found so far\n" +
-    '<span class="hl">the renderer up top</span>\n' +
+    '<span class="hl">cheats (while playing)</span>\n' +
+    "  god               no damage\n" +
+    "  noclip            walk through walls, with ESP\n" +
+    "  give &lt;boon&gt;       e.g. give vulkan, give all\n" +
+    "  goto &lt;room&gt;       e.g. goto boss\n" +
+    "  spawn &lt;enemy&gt; [n] e.g. spawn leak 3\n" +
+    "  kill, heal, boons, rooms, cl_showfps, autoaim\n" +
+    '<span class="hl">the title screen</span>\n' +
     "  r_view &lt;mode&gt;     lit, normals, depth, steps\n" +
-    "  r_scale &lt;n|auto&gt;  render resolution, 0.3 to 1.5\n" +
+    "  r_scale &lt;n|auto&gt;  render resolution\n" +
     "  lantern [n]       release some lanterns\n" +
-    "  fly               how to fly the camera\n" +
     '<span class="hl">the rest</span>\n' +
     "  theme &lt;name&gt;      lamp, ember, moss, ice\n" +
     "  uptime, date, echo, history, clear, exit\n" +
     '<span class="dim">...and a few undocumented ones. explore.</span>';
 
   const COMMAND_NAMES = [
-    "help", "whoami", "neofetch", "ls", "cat", "cd", "pwd", "contact", "twin", "open", "goto",
-    "achievements", "r_view", "r_scale", "lantern", "fly", "lights", "theme", "uptime", "date",
+    "help", "play", "open", "whoami", "neofetch", "ls", "cat", "cd", "pwd", "contact", "twin",
+    "achievements", "god", "noclip", "give", "goto", "spawn", "kill", "heal", "boons", "rooms",
+    "cl_showfps", "autoaim", "r_view", "r_scale", "lantern", "lights", "theme", "uptime", "date",
     "echo", "history", "clear", "exit", "sudo", "rm", "touch", "nano", "vim", "vi", "emacs",
-    "man", "ping", "top", "ps", "sl", "coffee", "make", "hack", "noclip", "god", "github",
-    "email", "linkedin", "curl", "wget", "projects",
+    "man", "ping", "top", "ps", "sl", "coffee", "make", "hack", "github", "email", "linkedin",
+    "curl", "wget", "projects", "codex",
   ];
 
   const SECTIONS = {
-    engine: "engine",
-    ember: "ember-watch",
-    "ember-watch": "ember-watch",
-    game: "ember-watch",
-    work: "more",
-    more: "more",
-    projects: "more",
-    rules: "rules",
-    about: "about",
-    contact: "contact",
-    top: "top",
-    hero: "top",
+    about: "codex-about",
+    engine: "codex-engine",
+    ember: "codex-ember",
+    "ember-watch": "codex-ember",
+    tactics: "codex-tactics",
+    tacticsrpg: "codex-tactics",
+    research: "codex-research",
+    agents: "codex-research",
+    microvi: "codex-microvi",
+    vim: "codex-microvi",
+    cheat: "codex-cheat",
+    ac_cheat: "codex-cheat",
+    more: "codex-more",
+    work: "codex-more",
+    rules: "codex-rules",
+    contact: "codex-contact",
   };
+
+  const playing = () => !!window.game?.playing;
+  const NOT_PLAYING = '<span class="dim">that cheat needs a game to cheat at. type <span class="hl">play</span> first.</span>';
 
   function cmdLs(args) {
     const showHidden = args.some((a) => a.startsWith("-") && a.includes("a"));
@@ -382,12 +396,11 @@
   }
 
   function scrollToSection(id) {
-    const el = document.getElementById(id);
-    if (!el) {
+    if (!document.getElementById(id)) {
       return false;
     }
     setOpen(false);
-    setTimeout(() => el.scrollIntoView({ behavior: REDUCED ? "auto" : "smooth", block: "start" }), 120);
+    setTimeout(() => window.openCodex?.(id), 120);
     return true;
   }
 
@@ -477,7 +490,7 @@
         printTo(
           entry,
           '<span class="dim">this shell has exactly one directory, and you are in it.\n' +
-            "try <span class=\"hl\">open engine</span> to go somewhere on the page instead.</span>"
+            "try <span class=\"hl\">open engine</span> to read about something, or <span class=\"hl\">goto</span> a room in the game.</span>"
         );
         break;
 
@@ -486,17 +499,136 @@
         break;
 
       case "open":
-      case "goto": {
+      case "codex": {
         const key = (args[0] || "").toLowerCase().replace(/^#/, "");
         const id = SECTIONS[key];
-        if (!id) {
-          printTo(entry, '<span class="dim">usage: open &lt;engine|ember|work|rules|about|contact&gt;</span>');
+        if (!key) {
+          setOpen(false);
+          setTimeout(() => window.openCodex?.(), 120);
+        } else if (!id) {
+          printTo(entry, '<span class="dim">usage: open &lt;about|engine|ember|tactics|research|microvi|cheat|more|rules|contact&gt;</span>');
         } else {
-          printTo(entry, `<span class="dim">jumping to ${escapeHtml(key)}...</span>`);
+          printTo(entry, `<span class="dim">opening the codex at ${escapeHtml(key)}...</span>`);
           scrollToSection(id);
         }
         break;
       }
+
+      case "play":
+      case "start": {
+        printTo(entry, '<span class="dim">loading the lantern...</span>');
+        setOpen(false);
+        if (!playing()) {
+          const has = window.game?.hasSave?.();
+          setTimeout(() => {
+            document.body.classList.remove("mode-title", "codex-open");
+            document.body.classList.add("mode-game");
+            document.getElementById("game").hidden = false;
+            window.game?.start(!has);
+          }, 150);
+        }
+        break;
+      }
+
+      case "god":
+      case "iddqd":
+        if (!playing()) {
+          printTo(entry, NOT_PLAYING);
+        } else {
+          const on = window.game.god();
+          printTo(entry, on ? 'god mode <span class="ok">ON</span>. <span class="dim">bugs can still touch you. it just doesn\'t hurt.</span>' : "god mode OFF.");
+        }
+        break;
+
+      case "give": {
+        if (!playing()) {
+          printTo(entry, NOT_PLAYING);
+          break;
+        }
+        const what = args.join(" ").toLowerCase();
+        if (!what) {
+          printTo(entry, '<span class="dim">usage: give &lt;boon|all&gt;. type <span class="hl">boons</span> for the list.</span>');
+        } else if (what === "all") {
+          const got = window.game.boons().map((b) => window.game.give(b.id)).filter(Boolean);
+          printTo(entry, `merged ${got.length} pull requests. <span class="dim">that's not how code review works.</span>`);
+        } else {
+          const got = window.game.give(what);
+          printTo(entry, got ? `gave <span class="hl">${escapeHtml(got)}</span>.` : `<span class="err">give: no boon called '${escapeHtml(what)}'</span>`);
+        }
+        break;
+      }
+
+      case "boons": {
+        const list = window.game?.boons?.() || [];
+        printTo(entry, list.map((b) => `  ${b.got ? '<span class="ok">[x]</span>' : "[ ]"} ${escapeHtml(b.id.padEnd(10))} <span class="dim">${escapeHtml(b.name)}: ${escapeHtml(b.text)}</span>`).join("\n"));
+        break;
+      }
+
+      case "rooms": {
+        const list = window.game?.rooms?.() || [];
+        printTo(entry, list.filter((r) => r.visited || r.id !== "secret").map((r) => `  ${r.cleared ? '<span class="ok">[x]</span>' : r.visited ? "[.]" : "[ ]"} ${escapeHtml(r.id.padEnd(9))} <span class="dim">${escapeHtml(r.name)}</span>`).join("\n") + '\n<span class="dim">[x] cleared, [.] visited</span>');
+        break;
+      }
+
+      case "goto":
+      case "map": {
+        if (!playing()) {
+          printTo(entry, NOT_PLAYING);
+          break;
+        }
+        const r = window.game.goto((args[0] || "").toLowerCase());
+        if (r) {
+          printTo(entry, `teleporting to <span class="hl">${escapeHtml(r)}</span>.`);
+          setTimeout(() => setOpen(false), 250);
+        } else {
+          printTo(entry, '<span class="dim">usage: goto &lt;room&gt;. type <span class="hl">rooms</span> for the list.</span>');
+        }
+        break;
+      }
+
+      case "spawn": {
+        if (!playing()) {
+          printTo(entry, NOT_PLAYING);
+          break;
+        }
+        const type = (args[0] || "").toLowerCase();
+        const n = Math.max(1, Math.min(20, Number(args[1]) || 1));
+        const types = window.game.enemyTypes();
+        if (!types.includes(type)) {
+          printTo(entry, `<span class="dim">usage: spawn &lt;enemy&gt; [n]. enemies: ${types.join(", ")}</span>`);
+        } else {
+          window.game.spawn(type, n);
+          printTo(entry, `spawned ${n} ${escapeHtml(type)}. <span class="dim">close the console to meet them. you asked for this.</span>`);
+        }
+        break;
+      }
+
+      case "kill":
+        if (!playing()) {
+          printTo(entry, '<span class="dim">you can\'t kill a static page. it has no process.</span>');
+        } else {
+          printTo(entry, `killed ${window.game.kill()} enemies.`);
+        }
+        break;
+
+      case "heal":
+        if (!playing()) printTo(entry, NOT_PLAYING);
+        else {
+          window.game.heal();
+          printTo(entry, "full hearts. <span class=\"dim\">have a coffee too.</span>");
+        }
+        break;
+
+      case "cl_showfps":
+      case "fps":
+        if (!playing()) printTo(entry, NOT_PLAYING);
+        else printTo(entry, `cl_showfps ${window.game.fps() ? 1 : 0}`);
+        break;
+
+      case "autoaim":
+        if (!playing()) printTo(entry, NOT_PLAYING);
+        else printTo(entry, `autoaim ${window.game.autoaim() ? '<span class="ok">on</span>: embers fire at the nearest bug when you\'re not aiming' : "off"}`);
+        break;
 
       case "contact":
       case "email":
@@ -573,7 +705,7 @@
       case "fly":
         printTo(
           entry,
-          "close this console, then over the landscape:\n" +
+          "on the title screen, over the landscape:\n" +
             '  <span class="hl">W</span> faster   <span class="hl">S</span> brake   <span class="hl">A/D</span> turn   <span class="hl">Q/E</span> down/up\n' +
             '  <span class="hl">drag</span> to look around   <span class="hl">click</span> to release a lantern\n' +
             '  <span class="hl">1-4</span> switch the render view'
@@ -1055,13 +1187,17 @@
   }
 
   function toggleNoclip(entry) {
-    noclipOn = !noclipOn;
-    window.setNoclip?.(noclipOn);
+    if (!playing()) {
+      printTo(entry, NOT_PLAYING);
+      return;
+    }
+    noclipOn = window.game.noclip();
     if (noclipOn) {
+      window.achieve?.("noclip");
       printTo(
         entry,
-        '<span class="ok">noclip ON.</span> ESP overlay enabled: every section now has a box, a name, a distance and a health bar.\n' +
-          '<span class="dim">(AC_CHEAT taught me this. close the console and scroll. type noclip again to turn it off.)</span>'
+        '<span class="ok">noclip ON.</span> walls are optional and every bug wears an ESP box, a name, a distance and a health bar.\n' +
+          '<span class="dim">(AC_CHEAT taught me this. type noclip again to turn it off.)</span>'
       );
     } else {
       printTo(entry, '<span class="dim">noclip OFF. walls are solid again.</span>');
@@ -1072,13 +1208,12 @@
     shellBusy = true;
     const res = printTo(entry, "");
     const victims = [
-      ["/home/john/contact", "contact"],
-      ["/home/john/about", "about"],
-      ["/home/john/rules", "rules"],
-      ["/home/john/projects", "more"],
-      ["/home/john/projects/ember-watch", "ember-watch"],
-      ["/home/john/projects/engine", "engine"],
-      ["/home/john", "hero"],
+      ["/home/john/.save", ".hud"],
+      ["/home/john/projects", ".title-menu"],
+      ["/home/john/lantern", ".title-tag"],
+      ["/usr/share/fonts", ".title-logo"],
+      ["/home/john/world", "#gameCanvas"],
+      ["/home/john", "#heroCanvas"],
       ["/boot", null],
       ["/", null],
     ];
@@ -1088,7 +1223,7 @@
         const [path, id] = victims[i];
         res.innerHTML += `removing ${path} ...\n`;
         keepPromptVisible();
-        const el = id && document.getElementById(id);
+        const el = id && document.querySelector(id);
         if (el) {
           el.classList.add("rm-doomed");
           setTimeout(() => {
@@ -1376,10 +1511,8 @@
       konamiPos += 1;
       if (konamiPos === KONAMI.length) {
         konamiPos = 0;
-        window.achieve?.("konami");
-        if (!noclipOn) {
-          const entry = echoCommand("↑↑↓↓←→←→BA");
-          toggleNoclip(entry);
+        if (playing()) {
+          window.game.lives(30);
         }
       }
     } else {

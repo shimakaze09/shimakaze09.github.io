@@ -797,7 +797,7 @@ void main() {
   const surface = section;
 
   surface.addEventListener("pointerdown", (e) => {
-    if (e.target.closest("a, button, input, .hud, .hero-content")) {
+    if (e.target.closest("a, button, input, .hud, .hero-content, .title-panel")) {
       return;
     }
     drag = { x: e.clientX, y: e.clientY, yaw: look.tyaw, pitch: look.tpitch, moved: 0, id: e.pointerId };
