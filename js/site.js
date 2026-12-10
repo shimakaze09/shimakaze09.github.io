@@ -142,6 +142,7 @@
   }
 
   refreshMenu();
+  window.addEventListener("game:ready", refreshMenu);
   setTimeout(() => {
     if (body.classList.contains("mode-title") && !body.classList.contains("codex-open")) {
       menu?.querySelector(".menu-item:not([hidden])")?.focus({ preventScroll: true });

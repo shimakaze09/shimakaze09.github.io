@@ -481,6 +481,15 @@ body.ready .title-achievements {
   touch-action: none;
 }
 
+#gameOverlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  pointer-events: none;
+}
+
 .hud {
   position: absolute;
   inset: 0 0 auto 0;
