@@ -1,0 +1,317 @@
+/* console.css: the drop-down console (press ~), its vim trap and its editor. */
+
+.console {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 100;
+  height: min(64vh, 640px);
+  display: flex;
+  flex-direction: column;
+  background: rgba(11, 12, 27, 0.95);
+  backdrop-filter: blur(14px) saturate(1.2);
+  -webkit-backdrop-filter: blur(14px) saturate(1.2);
+  border-bottom: 2px solid var(--lamp);
+  box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.8), 0 2px 40px -8px color-mix(in srgb, var(--lamp) 40%, transparent);
+  font-family: var(--mono);
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: #d8dcef;
+  transform: translateY(calc(-100% - 50px));
+  transition: transform 0.32s cubic-bezier(0.3, 0.9, 0.25, 1);
+  visibility: hidden;
+}
+
+body.console-open .console {
+  transform: none;
+  visibility: visible;
+}
+
+.console-body {
+  flex: 1;
+  overflow-y: auto;
+  padding: 18px var(--pad) 10px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--dusk-2) transparent;
+  overscroll-behavior: contain;
+}
+
+.console a {
+  color: var(--lamp);
+}
+
+.console .ok {
+  color: #7be495;
+}
+
+.console .err {
+  color: #ff7f8c;
+}
+
+.console .dim {
+  color: #7d86b3;
+}
+
+.console .hl {
+  color: var(--lamp);
+}
+
+.console .motd-banner {
+  margin: 0 0 6px;
+  color: var(--lamp);
+  font-size: 12px;
+  line-height: 1.15;
+  text-shadow: 0 0 18px color-mix(in srgb, var(--lamp) 45%, transparent);
+}
+
+.ps1 {
+  white-space: nowrap;
+}
+
+.ps1-user {
+  color: #7be495;
+}
+
+.ps1-path {
+  color: #8fb3ff;
+}
+
+.ps1-sym {
+  color: #d8dcef;
+  margin-right: 0.5ch;
+}
+
+.shell-entry {
+  margin-bottom: 6px;
+}
+
+.shell-echo {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.shell-result {
+  white-space: pre-wrap;
+  word-break: break-word;
+  margin: 2px 0 8px;
+}
+
+.shell-input-line {
+  display: flex;
+  align-items: center;
+  gap: 0;
+  padding-bottom: 6px;
+}
+
+.shell-input {
+  flex: 1;
+  min-width: 0;
+  background: transparent;
+  border: 0;
+  outline: none;
+  color: #fff;
+  font: inherit;
+  caret-color: var(--lamp);
+  padding: 2px 0;
+}
+
+.shell-input::placeholder {
+  color: #4f5784;
+}
+
+.console-status {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 4px var(--pad);
+  background: #1d2042;
+  color: #aab1d6;
+  font-size: 11.5px;
+  border-top: 1px solid var(--line);
+}
+
+.sl-left {
+  color: var(--lamp);
+}
+
+.sl-right {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.sl-div {
+  margin: 0 10px;
+  opacity: 0.5;
+}
+
+.console-close {
+  font: inherit;
+  color: #aab1d6;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+  padding: 2px 0;
+}
+
+.console-close:hover {
+  color: var(--lamp);
+}
+
+.console-close kbd {
+  font-size: 10px;
+  padding: 1px 4px 2px;
+}
+
+/* twin chat */
+.twin-line {
+  display: flex;
+  gap: 10px;
+  margin: 4px 0;
+}
+
+.twin-prefix {
+  flex: none;
+  color: var(--lilac);
+}
+
+.twin-prefix.you {
+  color: #7be495;
+}
+
+.twin-body {
+  white-space: pre-wrap;
+  word-break: break-word;
+  color: #eceaf7;
+}
+
+.twin-body.streaming::after {
+  content: "▍";
+  color: var(--lamp);
+  animation: caret 0.8s step-end infinite;
+}
+
+@keyframes caret {
+  50% {
+    opacity: 0;
+  }
+}
+
+.boot-line {
+  animation: bootLine 0.18s ease-out both;
+}
+
+@keyframes bootLine {
+  from {
+    opacity: 0;
+  }
+}
+
+.boot-caret {
+  color: var(--lamp);
+  animation: caret 0.8s step-end infinite;
+}
+
+/* fake vim fills the console, like a real TUI would */
+.vim-overlay {
+  position: absolute;
+  inset: 0 0 2px;
+  z-index: 5;
+  background: #0b0c1b;
+  display: flex;
+  flex-direction: column;
+  padding: 16px var(--pad) 0;
+}
+
+.vim-buffer {
+  flex: 1;
+  margin: 0;
+  color: #5d6aa6;
+  font: inherit;
+  overflow: hidden;
+}
+
+.vim-buffer .vim-text {
+  color: #eceaf7;
+}
+
+.vim-statusbar {
+  display: flex;
+  justify-content: space-between;
+  background: #aab1d6;
+  color: #0b0c1b;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 2px 10px;
+}
+
+.vim-cmdline {
+  height: 26px;
+  font-size: 13px;
+  padding: 3px 10px;
+}
+
+/* nano-ish editor */
+.ed-overlay {
+  position: absolute;
+  inset: 0 0 2px;
+  z-index: 5;
+  background: #0b0c1b;
+  display: flex;
+  flex-direction: column;
+}
+
+.ed-titlebar {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  background: #aab1d6;
+  color: #0b0c1b;
+  font-size: 12px;
+  font-weight: 700;
+  padding: 3px 12px;
+}
+
+.ed-text {
+  flex: 1;
+  background: transparent;
+  color: #eceaf7;
+  border: none;
+  outline: none;
+  resize: none;
+  padding: 14px var(--pad);
+  font: inherit;
+  caret-color: var(--lamp);
+}
+
+.ed-footer {
+  background: #1d2042;
+  color: #aab1d6;
+  font-size: 11px;
+  padding: 4px 12px;
+}
+
+.ed-key {
+  color: #0b0c1b;
+  background: #aab1d6;
+  padding: 0 4px;
+  font-weight: 700;
+}
+
+@media (max-width: 720px) {
+  .console {
+    height: 72svh;
+    font-size: 13px;
+  }
+
+  .console .motd-banner {
+    font-size: 9px;
+  }
+
+  .sl-left,
+  .sl-right {
+    display: none;
+  }
+
+  .console-close {
+    margin-left: auto;
+  }
+}

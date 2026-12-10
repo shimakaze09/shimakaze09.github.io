@@ -4,201 +4,531 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>john@shimakaze: ~ — Systems & Engine Dev</title>
+  <title>John Yang builds game engines</title>
+  <meta name="description"
+    content="John Yang (shimakaze09) is an engine and systems programmer in New Zealand: a C++23 game engine with its own editor, a roguelike set inside bedtime stories, and a console full of easter eggs.">
+  <meta name="theme-color" content="#12142a">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="John Yang builds game engines">
+  <meta property="og:description"
+    content="A C++23 engine with its own editor, a roguelike set inside bedtime stories, and a landscape you can fly over.">
+  <meta property="og:url" content="https://shimakaze09.github.io/">
+  <meta property="og:image" content="https://shimakaze09.github.io/assets/og.jpg">
+  <meta name="twitter:card" content="summary_large_image">
   <link rel="icon"
-    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23050c14'/%3E%3Ctext x='4' y='22' font-family='monospace' font-size='16' fill='%2300c8ff'%3E%26gt;_%3C/text%3E%3C/svg%3E">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link
-    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Space+Mono:wght@400;700&display=swap"
-    rel="stylesheet">
-  <link rel="stylesheet" href="styles.css">
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%2312142a'/%3E%3Cpath d='M3 26 12 13l5 7 4-5 8 11z' fill='%23363a6e'/%3E%3Ccircle cx='22' cy='9' r='3.2' fill='%23ffb547'/%3E%3C/svg%3E">
+  <link rel="preload" href="assets/fonts/bricolage-grotesque.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/jetbrains-mono.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="css/site.css">
+  <link rel="stylesheet" href="css/console.css">
+  <script>
+    // pick up a saved theme before first paint so the colours don't flash
+    try {
+      var t = localStorage.getItem("theme");
+      if (t && t !== "lamp" && ["ember", "moss", "ice"].indexOf(t) >= 0) {
+        document.documentElement.setAttribute("data-theme", t);
+      }
+    } catch (e) { }
+    document.documentElement.classList.add("js");
+  </script>
 </head>
 
 <body>
-  <!-- animated desktop wallpaper -->
-  <canvas id="desktopBg" aria-hidden="true"></canvas>
+  <a class="skip" href="#engine">Skip to the work</a>
 
-  <!-- CRT scanlines + vignette -->
-  <div class="crt" aria-hidden="true"></div>
+  <header class="topbar" id="topbar">
+    <a class="wordmark" href="#top">John Yang</a>
+    <nav class="topnav" aria-label="Sections">
+      <a href="#engine">Work</a>
+      <a href="#about">About</a>
+      <a href="#contact">Contact</a>
+      <button class="console-btn" type="button" data-console-toggle aria-controls="console"
+        aria-expanded="false"><kbd>~</kbd><span>Console</span></button>
+    </nav>
+  </header>
 
-  <!-- First-visit boot sequence (filled by effects.js) -->
-  <div class="boot-screen" id="bootScreen" aria-hidden="true" hidden>
-    <pre class="boot-log" id="bootLog"></pre>
-    <div class="boot-skip">press any key to skip</div>
-  </div>
+  <main id="top">
 
-  <!-- Kernel panic overlay (sudo rm -rf /) -->
-  <div class="panic-screen" id="panicScreen" aria-hidden="true" hidden>
-    <pre id="panicLog"></pre>
-  </div>
+    <!-- HERO: a live render with an engine-style stats overlay -->
+    <section class="hero" id="hero" aria-label="Introduction">
+      <canvas id="heroCanvas" aria-hidden="true"></canvas>
+      <div class="hero-shade" aria-hidden="true"></div>
 
-  <div class="terminal" id="terminal">
-
-    <!-- WINDOW TITLEBAR -->
-    <div class="term-titlebar" id="termTitlebar">
-      <div class="term-buttons">
-        <button class="tb tb-close" id="tbClose" aria-label="close terminal" title="close"></button>
-        <button class="tb tb-min" id="tbMin" aria-label="minimize terminal" title="minimize"></button>
-        <button class="tb tb-max" id="tbMax" aria-label="maximize terminal" title="maximize"></button>
-      </div>
-      <div class="term-title">john@shimakaze: ~</div>
-      <div class="term-conn"><span class="dot"></span>ONLINE</div>
-    </div>
-
-    <div class="term-body" id="termBody">
-
-      <!-- MOTD -->
-      <div class="motd">
-        <pre class="motd-banner" aria-label="JOHN">
-     _  ___  _   _ _   _
-    | |/ _ \| | | | \ | |
- _  | | | | | |_| |  \| |
-| |_| | |_| |  _  | |\  |
- \___/ \___/|_| |_|_| \_|</pre>
-        <div class="motd-sub scramble">systems &amp; engine dev — building from first principles</div>
-        <div class="motd-meta">Last login: Fri Nov  7 23:41:19 2025 from 127.0.0.1</div>
-        <div class="motd-tip">* tip: there is a <a href="#prompt" class="tip-link">live shell</a> at the bottom of this
-          page. type <span class="kbd">help</span>.</div>
+      <div class="hero-content" data-esp="Intro">
+        <h1 class="hero-title">
+          <span class="line"><span>Hi, I'm John.</span></span>
+          <span class="line"><span>I build game engines.</span></span>
+        </h1>
+        <p class="hero-lede">
+          Engine and systems programmer in New Zealand, studying at AUT. I'm writing a C++23 engine with its own
+          editor, making a roguelike that takes place inside bedtime stories, and hiding things in terminals.
+        </p>
+        <div class="hero-actions">
+          <a class="btn btn-lamp" href="#engine">See the engine</a>
+          <button class="btn btn-quiet" type="button" data-console-toggle aria-controls="console">Open the console
+            <kbd>~</kbd></button>
+        </div>
       </div>
 
-      <!-- 01 / WHOAMI -->
-      <section class="cmd-block" id="sec-whoami">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">whoami</span></div>
-        <div class="cmd-output">
-          <div class="hero-name scramble">John</div>
-          <div class="hero-intro scramble">// building systems from first principles</div>
-          <div class="hero-tags">
-            <span class="tag">C/C++</span>
-            <span class="tag">game engine dev</span>
-            <span class="tag">systems programming</span>
-            <span class="tag">low-level</span>
-            <span class="tag">reverse engineering</span>
+      <div class="hud" id="hud" data-esp="Renderer">
+        <pre class="hud-stats" id="hudStats" aria-hidden="true">FPS -- | Frame -- ms
+Draw 1 | Tris 1 | Res --
+Steps -- | Lanterns --</pre>
+        <div class="hud-views" role="group" aria-label="Render view">
+          <button type="button" data-view="0" aria-pressed="true">Lit</button>
+          <button type="button" data-view="1" aria-pressed="false">Normals</button>
+          <button type="button" data-view="2" aria-pressed="false">Depth</button>
+          <button type="button" data-view="3" aria-pressed="false">Steps</button>
+        </div>
+      </div>
+
+      <p class="hero-hint">
+        This landscape is rendered live in your browser, on one triangle.
+        <span class="only-fine">Drag to look around, hold W to fly, click to release a lantern.</span>
+        <span class="only-coarse">Drag to look around, tap to release a lantern.</span>
+      </p>
+    </section>
+
+    <!-- ENGINE -->
+    <article class="engine section" id="engine" aria-labelledby="engineTitle">
+      <div class="wrap">
+        <header class="proj-head">
+          <h2 class="proj-title" id="engineTitle">Engine</h2>
+          <p class="proj-sub">A C++23 game engine with its own editor.</p>
+        </header>
+
+        <div class="engine-body">
+          <div class="engine-text prose">
+            <p>
+              The goal is Unreal-grade rendering with Unity-grade ease of use. That's a long road, so the engine is
+              built to stay honest along the way: no exceptions, no RTTI, modules that only ever call downward, and a
+              simulation that owns its own clock and random numbers, so any run can be stepped, hashed and replayed.
+            </p>
+            <p>
+              Games are scripted in Lua 5.4 through generated bindings. Rendering goes through bgfx, with Vulkan as
+              the proven backend and a WebGL2 build that boots in CI. Next up for scripting: a typed object model,
+              and native C++ modules for heavy gameplay.
+            </p>
+            <p class="live" id="engineLive" hidden>
+              <span class="live-dot" aria-hidden="true"></span>
+              <span id="engineLiveText"></span>
+            </p>
+            <p class="links">
+              <a href="https://github.com/shimakaze09/Engine" target="_blank" rel="noopener">Read the code</a>
+              <a href="https://github.com/shimakaze09/Engine/blob/main/docs/vision.md" target="_blank"
+                rel="noopener">Read the vision</a>
+            </p>
+          </div>
+
+          <figure class="window" data-esp="Editor">
+            <div class="window-bar"><span>engine_editor_app</span></div>
+            <img src="assets/engine.webp" width="3840" height="2064" loading="lazy" decoding="async"
+              alt="The engine's editor: an entity list on the left, a low-poly island in the viewport with a stats overlay reading 59.9 FPS and 1.04 ms per frame, and an asset browser underneath.">
+            <figcaption>The editor running the Island Hopper sample: 41 entities at about a millisecond a frame.
+            </figcaption>
+          </figure>
+        </div>
+
+        <div class="engine-detail">
+          <section class="inspector" aria-labelledby="inspectorTitle" data-esp="Inspector">
+            <h3 class="panel-bar" id="inspectorTitle">Inspector</h3>
+            <dl>
+              <div>
+                <dt>Language</dt>
+                <dd>C++23</dd>
+              </div>
+              <div>
+                <dt>Build</dt>
+                <dd>CMake presets on clang-cl, clang and AppleClang, with MSVC and GCC lanes</dd>
+              </div>
+              <div>
+                <dt>Rendering</dt>
+                <dd>bgfx: Vulkan proven, D3D12 and Metal selectable, WebGL2 in CI</dd>
+              </div>
+              <div>
+                <dt>Window, input</dt>
+                <dd>SDL3</dd>
+              </div>
+              <div>
+                <dt>Editor</dt>
+                <dd>Dear ImGui and ImGuizmo</dd>
+              </div>
+              <div>
+                <dt>Scripting</dt>
+                <dd>Lua 5.4</dd>
+              </div>
+              <div>
+                <dt>Audio</dt>
+                <dd>miniaudio</dd>
+              </div>
+              <div>
+                <dt>Ships to</dt>
+                <dd>Windows, Linux, macOS and the web, with Android and iOS planned</dd>
+              </div>
+              <div>
+                <dt>Tracker</dt>
+                <dd>1,300+ issues and pull requests</dd>
+              </div>
+              <div>
+                <dt>Decisions</dt>
+                <dd>27 written records, each with a date and a reason</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="agents" aria-labelledby="agentsTitle">
+            <h3 id="agentsTitle">Agents can drive it too</h3>
+            <p>
+              Anything an author can do, an AI agent can do over the Model Context Protocol: open a project, edit a
+              scene, play it, step it frame by frame, capture what it shows and read back a state hash. Every call goes
+              through the same command registry as the in-engine console, and nothing ever waits on a dialog.
+            </p>
+            <pre class="code" data-esp="Shell"><code><span class="c"># Debug build with tests, then every suite but the GPU ones</span>
+<span class="p">$</span> cmake --preset linux-clang-dev
+<span class="p">$</span> cmake --build build --parallel
+<span class="p">$</span> ctest --preset linux-clang-dev-headless
+
+<span class="c"># a headless player that speaks MCP over stdio</span>
+<span class="p">$</span> engine_player --mcp</code></pre>
+          </section>
+        </div>
+      </div>
+    </article>
+
+    <!-- EMBER WATCH -->
+    <article class="ember section" id="ember-watch" aria-labelledby="emberTitle">
+      <div class="wrap ember-grid">
+        <div class="ember-stage" data-esp="Cottage">
+          <div class="clay-wrap">
+            <canvas id="clayCanvas"
+              aria-label="A small clay cottage on a quilt patch at night, lit by a lamp you can move with the pointer."
+              role="img"></canvas>
+          </div>
+          <div class="stage-foot">
+            <p>A live sketch of the game's lighting rules, not game footage. <span class="only-fine">Move your pointer
+                to carry the lamp.</span></p>
+            <button class="btn btn-small" type="button" id="clayLights" aria-pressed="false">Turn the lights
+              off</button>
           </div>
         </div>
-      </section>
 
-      <!-- 02 / NEOFETCH -->
-      <section class="cmd-block" id="sec-info">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">neofetch</span>
-        </div>
-        <div class="cmd-output">
-          <div class="neofetch">
-            <pre class="nf-art" aria-hidden="true">
-    +--------+
-   /        /|
-  +--------+ |
-  |        | |
-  |  &gt;/dev | +
-  |        |/
-  +--------+</pre>
-            <div class="nf-fields">
-              <div class="nf-line nf-head scramble">john@shimakaze</div>
-              <div class="nf-line nf-sep">----------------</div>
-              <div class="nf-line"><span class="nf-k">Status</span><span class="nf-v accent">student · active</span></div>
-              <div class="nf-line"><span class="nf-k">Focus</span><span class="nf-v">custom game engine</span></div>
-              <div class="nf-line"><span class="nf-k">Lang</span><span class="nf-v">C / C++20</span></div>
-              <div class="nf-line"><span class="nf-k">Interests</span><span class="nf-v">engine arch · memory systems ·
-                  rendering pipelines</span></div>
-              <div class="nf-line"><span class="nf-k">Shell</span><span class="nf-v">the one at the bottom of this
-                  page</span></div>
-              <div class="nf-line"><span class="nf-k">Uptime</span><span class="nf-v accent" id="nfUptime">—</span></div>
-              <div class="nf-line"><span class="nf-k">Trait</span><span class="nf-v">questions existing abstractions ·
-                  rebuilds from first principles instead of reaching for off-the-shelf</span></div>
+        <div class="ember-text">
+          <header class="proj-head">
+            <h2 class="proj-title" id="emberTitle">Ember Watch</h2>
+            <p class="proj-sub">An action roguelike set inside bedtime stories.</p>
+          </header>
+          <div class="prose">
+            <p>
+              A father reads to his child all night. The child picks a book, steps inside and fights through it room
+              by room, in the spirit of Hades. Little Red Riding Hood, Hansel and Gretel, The Bremen Town Musicians,
+              Snow White and Cinderella are in so far, out of sixteen planned. The friends you help along the way move
+              into a town stitched out of Mama's quilt.
+            </p>
+            <p>
+              I'm making it on my own in Unity 6, under the studio name Kiln &amp; Key. I write the music in LMMS, the
+              game ships in English and Simplified Chinese, and friends playtest every build.
+            </p>
+          </div>
+          <dl class="facts">
+            <div>
+              <dt>Status</dt>
+              <dd>In development, playtest builds at v0.7</dd>
             </div>
+            <div>
+              <dt>Built with</dt>
+              <dd>Unity 6, URP, C#, Blender, LMMS</dd>
+            </div>
+            <div>
+              <dt>Camera</dt>
+              <dd>Orthographic, 35° pitch, 45° yaw</dd>
+            </div>
+            <div>
+              <dt>Look</dt>
+              <dd>Clay, three tones, purple shadows, warm lamps in a cool world</dd>
+            </div>
+          </dl>
+        </div>
+      </div>
+    </article>
+
+    <!-- MORE WORK -->
+    <section class="more section" id="more" aria-labelledby="moreTitle">
+      <div class="wrap">
+        <h2 class="section-title" id="moreTitle">More work</h2>
+
+        <div class="rows">
+          <article class="row" data-esp="TacticsRPG">
+            <div class="row-head">
+              <h3>TacticsRPG</h3>
+              <p class="row-meta">2026, Unity 6, C#</p>
+            </div>
+            <div class="row-body">
+              <p>
+                A turn-based tactics framework set in The Long Autumn, an original world where magic is
+                half-understood machine Protocol and mercenary Charters have replaced nations. The battle runtime
+                has height-aware grids, charge-time turns, facing, statuses, terrain rules, 23 jobs and 135 abilities
+                defined as data, all cross-checked in CI on every pull request.
+              </p>
+            </div>
+            <a class="row-link" href="https://github.com/shimakaze09/TacticsRPG" target="_blank" rel="noopener">Code
+              <span class="visually-hidden">for TacticsRPG</span></a>
+          </article>
+
+          <article class="row row-research" data-esp="Research">
+            <div class="row-head">
+              <h3>Do AI agent teams pay for themselves?</h3>
+              <p class="row-meta">2026, research, Python</p>
+            </div>
+            <div class="row-body">
+              <p>
+                I measured one coding agent against a team of agents on real Claude Code sessions, with exact token
+                telemetry, hidden tests as the only judge, and every definition frozen before the runs. Both solved
+                all six tasks. The team cost about 2.8 times as much, and the biggest overhead wasn't agents rereading
+                files or repeating each other: it was every extra session re-sending its own starting context.
+              </p>
+              <figure class="ratio-chart" aria-labelledby="ratioTitle">
+                <figcaption id="ratioTitle">Agent team compared with a single agent, six coding tasks</figcaption>
+                <div class="ratio-plot" role="list">
+                  <div class="ratio" role="listitem" style="--v: 3.39" tabindex="0"
+                    data-tip="Output tokens: 3.39 times a single agent">
+                    <span class="ratio-label">Output</span>
+                    <span class="ratio-track"><span class="ratio-bar"></span></span>
+                    <span class="ratio-value">3.39×</span>
+                  </div>
+                  <div class="ratio" role="listitem" style="--v: 3.27" tabindex="0"
+                    data-tip="Wall time: 3.27 times a single agent">
+                    <span class="ratio-label">Wall time</span>
+                    <span class="ratio-track"><span class="ratio-bar"></span></span>
+                    <span class="ratio-value">3.27×</span>
+                  </div>
+                  <div class="ratio" role="listitem" style="--v: 2.84" tabindex="0"
+                    data-tip="API-equivalent cost: 2.84 times a single agent">
+                    <span class="ratio-label">Cost</span>
+                    <span class="ratio-track"><span class="ratio-bar"></span></span>
+                    <span class="ratio-value">2.84×</span>
+                  </div>
+                  <div class="ratio" role="listitem" style="--v: 1.84" tabindex="0"
+                    data-tip="Input tokens: 1.84 times a single agent">
+                    <span class="ratio-label">Input</span>
+                    <span class="ratio-track"><span class="ratio-bar"></span></span>
+                    <span class="ratio-value">1.84×</span>
+                  </div>
+                  <div class="ratio" role="listitem" style="--v: 1" tabindex="0"
+                    data-tip="Tasks solved: 6 of 6 for both">
+                    <span class="ratio-label">Tasks solved</span>
+                    <span class="ratio-track"><span class="ratio-bar"></span></span>
+                    <span class="ratio-value">1.00×</span>
+                  </div>
+                  <span class="ratio-base" aria-hidden="true"><span>single agent</span></span>
+                </div>
+                <p class="ratio-note">Averages over six task pairs, one run per arm per task: descriptive, not a
+                  significance test.</p>
+              </figure>
+            </div>
+            <a class="row-link" href="https://github.com/shimakaze09/multiagent-coding-overhead" target="_blank"
+              rel="noopener">Results <span class="visually-hidden">of the multi-agent study</span></a>
+          </article>
+
+          <article class="row" data-esp="Runner">
+            <div class="row-head">
+              <h3>Endless Runner</h3>
+              <p class="row-meta">2026, Unity 6, team of five</p>
+            </div>
+            <div class="row-body">
+              <p>
+                A university project with four classmates. Level chunks stream in as you run, the jump forgives you
+                with coyote time and an input buffer, and a high-contrast mode recolours hazards for colour-blind
+                players.
+              </p>
+            </div>
+            <a class="row-link" href="https://github.com/shimakaze09/Project_run" target="_blank" rel="noopener">Code
+              <span class="visually-hidden">for the endless runner</span></a>
+          </article>
+
+          <article class="row" data-esp="microvi">
+            <div class="row-head">
+              <h3>microvi</h3>
+              <p class="row-meta">2025, C++20</p>
+            </div>
+            <div class="row-body">
+              <p>
+                A small modal text editor in the spirit of vi, with its own buffer, modes and command system. Written
+                to find out how editors work underneath, and to have somewhere to put <code>:q!</code>.
+              </p>
+            </div>
+            <a class="row-link" href="https://github.com/shimakaze09/microvi" target="_blank" rel="noopener">Code
+              <span class="visually-hidden">for microvi</span></a>
+          </article>
+
+          <article class="row row-cheat" data-esp="AC_CHEAT">
+            <div class="row-head">
+              <h3>AC_CHEAT</h3>
+              <p class="row-meta">Reverse engineering</p>
+            </div>
+            <div class="row-body">
+              <p>
+                An educational cheat for AssaultCube, the open-source shooter: ESP boxes, aimbot, snaplines and god
+                mode. Written to learn how a game lays out its memory and how to find things in it from the outside.
+                Try <code>noclip</code> in the console for a tribute.
+              </p>
+              <img class="row-shot" src="assets/cheat.webp" width="1200" height="964" loading="lazy" decoding="async"
+                alt="AssaultCube with the cheat's overlay: a yellow aim circle, green health bars and name tags with distances over every player, and cyan snaplines.">
+            </div>
+          </article>
+        </div>
+
+        <h3 class="archive-title">Older things</h3>
+        <ul class="archive">
+          <li><a href="https://github.com/shimakaze09/DiscordClone" target="_blank" rel="noopener">DiscordClone</a>
+            <span>Real-time chat with voice and video calls</span><span class="stack">Next.js, TypeScript,
+              Prisma</span></li>
+          <li><a href="https://github.com/shimakaze09/Blog" target="_blank" rel="noopener">Blog</a> <span>A Markdown
+              blog with an admin panel</span><span class="stack">ASP.NET Core, Vue</span></li>
+          <li><a href="https://github.com/shimakaze09/CardGame" target="_blank" rel="noopener">CardGame</a> <span>A
+              card battler with an action system and unit tests</span><span class="stack">Unity, C#</span></li>
+          <li><a href="https://github.com/shimakaze09/e-commerce" target="_blank" rel="noopener">e-commerce</a>
+            <span>A small online shop and its API</span><span class="stack">ASP.NET Core</span></li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- RULES -->
+    <section class="rules section" id="rules" aria-labelledby="rulesTitle">
+      <div class="wrap">
+        <h2 class="section-title" id="rulesTitle">Rules I build by</h2>
+        <p class="section-intro">
+          Each one is a written decision in the engine's repo, with the date and the reasoning. Other engines are a bar
+          to clear, not a blueprint to copy.
+        </p>
+        <ul class="rule-grid">
+          <li class="rule" data-esp="0008">
+            <a class="rule-id" href="https://github.com/shimakaze09/Engine/blob/main/docs/decisions/0008-evidence-before-status.md"
+              target="_blank" rel="noopener">Decision 0008</a>
+            <h3>No evidence, no status</h3>
+            <p>
+              An audit once found a post-processing stage that rendered every frame and was never read. Since then,
+              nothing is called working without named evidence. The test suite is the feature list.
+            </p>
+          </li>
+          <li class="rule" data-esp="0026">
+            <a class="rule-id" href="https://github.com/shimakaze09/Engine/blob/main/docs/decisions/0026-components-form-a-dag.md"
+              target="_blank" rel="noopener">Decision 0026</a>
+            <h3>Dependencies point down</h3>
+            <p>
+              Nothing low calls anything high. When I measured, 97 of 382 components sat in ten cycles. All ten were
+              broken the next day, and CI now fails on any new one.
+            </p>
+          </li>
+          <li class="rule" data-esp="0019">
+            <a class="rule-id" href="https://github.com/shimakaze09/Engine/blob/main/docs/decisions/0019-the-simulation-owns-time-and-randomness.md"
+              target="_blank" rel="noopener">Decision 0019</a>
+            <h3>The simulation owns time</h3>
+            <p>
+              One random stream, and timers that tick on the fixed step. The same script behaves the same on a 60 Hz
+              screen and a 144 Hz one, so a run can be replayed exactly.
+            </p>
+          </li>
+          <li class="rule" data-esp="0027">
+            <a class="rule-id" href="https://github.com/shimakaze09/Engine/blob/main/docs/decisions/0027-agents-drive-the-engine.md"
+              target="_blank" rel="noopener">Decision 0027</a>
+            <h3>Agents are users too</h3>
+            <p>
+              Every capability works without a mouse and answers in something a machine can read: an exit code, a
+              hash or a file.
+            </p>
+          </li>
+        </ul>
+      </div>
+    </section>
+
+    <!-- ABOUT -->
+    <section class="about section" id="about" aria-labelledby="aboutTitle">
+      <div class="wrap about-grid">
+        <div class="about-text">
+          <h2 class="section-title" id="aboutTitle">About</h2>
+          <div class="prose">
+            <p>
+              I'm John Yang, shimakaze09 online. I study computer science at AUT in New Zealand, and I work in English
+              and Chinese.
+            </p>
+            <p>
+              I like knowing what's underneath. How does a frame get drawn in a millisecond? Where does a cheat find
+              the player in memory? Where do an AI agent's tokens actually go? Most of my projects start as one of
+              those questions and end up much bigger than planned.
+            </p>
           </div>
         </div>
-      </section>
-
-      <!-- 03 / PROJECTS -->
-      <section class="cmd-block" id="sec-projects">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">ls
-            ~/projects</span></div>
-        <div class="cmd-output">
-          <div class="ls-row"><span class="ls-dir">v1-engine/</span><span class="ls-dir">ac_cheat/</span></div>
-        </div>
-      </section>
-
-      <section class="cmd-block" id="sec-engine">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">cat
-            ~/projects/v1-engine/README.md</span></div>
-        <div class="cmd-output">
-          <div class="proj-title scramble"># v1 engine</div>
-          <div class="proj-body">
-            <div class="proj-desc">A custom 3D game engine built in C++20 from scratch. Features a custom memory
-              allocator, ECS framework, and a basic OpenGL rendering pipeline.</div>
-            <img src="assets/engine.webp" class="proj-img" alt="V1 Engine screenshot" loading="lazy">
+        <dl class="toolbox" data-esp="Toolbox">
+          <div>
+            <dt>Languages</dt>
+            <dd>C++23, C#, Lua, Python, TypeScript</dd>
           </div>
-        </div>
-      </section>
-
-      <section class="cmd-block" id="sec-cheat">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">cat
-            ~/projects/ac_cheat/README.md</span></div>
-        <div class="cmd-output">
-          <div class="proj-title scramble"># AC_CHEAT</div>
-          <div class="proj-body">
-            <div class="proj-desc">An educational cheat for AssaultCube. Features auto-aim, wallhack, god mode, infinite
-              ammo, and snaplines to demonstrate memory manipulation and reverse engineering concepts.</div>
-            <img src="assets/cheat.webp" class="proj-img" alt="AC Cheat screenshot" loading="lazy">
+          <div>
+            <dt>Engine work</dt>
+            <dd>CMake, bgfx, Vulkan, SDL3, Dear ImGui, miniaudio</dd>
           </div>
-        </div>
-      </section>
-
-      <!-- 04 / CONTACT -->
-      <section class="cmd-block" id="sec-contact">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">cat
-            ~/contact</span></div>
-        <div class="cmd-output">
-          <div class="contact-line"><span class="nf-k">email</span><a class="nf-v accent"
-              href="mailto:yangtianzhuo970425@gmail.com">yangtianzhuo970425@gmail.com</a></div>
-          <div class="contact-line"><span class="nf-k">github</span><a class="nf-v" href="https://github.com/shimakaze09"
-              target="_blank" rel="noopener">github.com/shimakaze09</a></div>
-        </div>
-      </section>
-
-      <!-- 05 / DIGITAL TWIN -->
-      <section class="cmd-block" id="sec-twin">
-        <div class="cmd-line"><span class="ps1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span> <span class="cmd-text">./twin
-            &amp;</span></div>
-        <div class="cmd-output">
-          <div class="twin-note">[1] 1337 — twin_instance daemon started</div>
-          <div class="twin-line"><span class="twin-prefix">twin&gt;</span>
-            <div class="twin-body">Hey. I'm John's digital twin - ask me about my engine work, how I learn low-level systems, or why I'm not just using Unity.</div>
+          <div>
+            <dt>Game work</dt>
+            <dd>Unity 6, URP, Blender, LMMS</dd>
           </div>
-          <div class="twin-line"><span class="twin-prefix">twin&gt;</span>
-            <div class="twin-body">I'm listening on the shell below — run <a href="#prompt" id="twinLaunch" class="kbd">twin</a> to talk to me.</div>
+          <div>
+            <dt>Web</dt>
+            <dd>ASP.NET Core, Next.js, Vue, Prisma</dd>
           </div>
-        </div>
-      </section>
+          <div>
+            <dt>Also handy</dt>
+            <dd>Git, GitHub Actions, Claude Code, Ghidra</dd>
+          </div>
+        </dl>
+      </div>
+    </section>
 
-      <!-- 06 / LIVE SHELL -->
-      <section class="shell" id="prompt">
-        <div id="shellOutput" aria-live="polite"></div>
-        <div class="shell-input-line" id="shellInputLine">
-          <span class="ps1" id="shellPs1"><span class="ps1-user">john@shimakaze</span><span
-              class="ps1-path">:~</span><span class="ps1-sym">$</span></span>
-          <input class="shell-input" id="shellInput" autocomplete="off" autocapitalize="off" spellcheck="false"
-            aria-label="terminal command input" placeholder="type 'help'" />
-        </div>
-      </section>
+    <!-- CONTACT -->
+    <section class="contact section" id="contact" aria-labelledby="contactTitle">
+      <div class="wrap">
+        <h2 class="section-title" id="contactTitle">Say hello</h2>
+        <p class="section-intro">Studios, collaborators, and anyone who finds all twelve achievements: my inbox is open.
+        </p>
+        <a class="mail" href="mailto:yangtianzhuo970425@gmail.com" data-esp="Inbox">yangtianzhuo970425@gmail.com</a>
+        <ul class="elsewhere">
+          <li><a href="https://github.com/shimakaze09" target="_blank" rel="noopener">GitHub</a></li>
+          <li><a href="https://www.linkedin.com/in/john-yang-70a5722a6" target="_blank" rel="noopener">LinkedIn</a>
+          </li>
+          <li><button type="button" class="linklike" data-console-toggle aria-controls="console">Talk to my digital
+              twin in the console</button></li>
+        </ul>
+      </div>
+    </section>
+  </main>
 
+  <footer class="site-foot">
+    <div class="wrap foot-grid">
+      <p>Hand-written HTML, CSS and JavaScript, no framework. The landscape at the top is a single fragment shader.</p>
+      <button type="button" class="ach-count" id="achCount" aria-controls="console">Achievements: 0 of 12</button>
+      <p>© <span id="year">2026</span> John Yang</p>
+    </div>
+  </footer>
+
+  <!-- the drop-down console (press ~) -->
+  <div class="console" id="console" role="dialog" aria-label="Console" aria-hidden="true" inert>
+    <div class="console-body" id="consoleBody">
+      <div id="shellOutput" aria-live="polite"></div>
+      <div class="shell-input-line" id="shellInputLine">
+        <span class="ps1" id="shellPs1"><span class="ps1-user">john@shimakaze</span><span
+            class="ps1-path">:~</span><span class="ps1-sym">$</span></span>
+        <input class="shell-input" id="shellInput" autocomplete="off" autocapitalize="off" spellcheck="false"
+          enterkeyhint="send" aria-label="Console command" placeholder="type help">
+      </div>
+    </div>
+    <div class="console-status">
+      <span class="sl-left">[portfolio] 0:bash</span>
+      <span class="sl-right"><span id="slUptime">up --</span><span class="sl-div">│</span><span id="ts"></span></span>
+      <button type="button" class="console-close" data-console-toggle aria-label="Close the console">close
+        <kbd>~</kbd></button>
     </div>
 
-    <!-- tmux-style statusline (inside the window, like the real thing) -->
-    <div class="statusline">
-      <span class="sl-left">[portfolio] 0:main* 1:twin-</span>
-      <span class="sl-right"><span id="slUptime">up —</span><span class="sl-div">│</span><span id="ts"></span></span>
-    </div>
-
-    <!-- Fake vim runs inside the terminal window -->
-    <div class="vim-overlay" id="vimOverlay" aria-hidden="true" hidden>
+    <!-- fake vim -->
+    <div class="vim-overlay" id="vimOverlay" hidden>
       <pre class="vim-buffer" id="vimBuffer"></pre>
       <div class="vim-statusbar">
         <span id="vimStatusLeft">"trapped.txt" [readonly]</span>
@@ -207,26 +537,30 @@
       <div class="vim-cmdline" id="vimCmdline"></div>
     </div>
 
-    <!-- working editor: nano <file> — saves to the browser's localStorage -->
+    <!-- working editor: nano <file>, saved to localStorage -->
     <div class="ed-overlay" id="edOverlay" hidden>
       <div class="ed-titlebar">
         <span id="edTitle">edit</span>
         <span id="edStatus"></span>
       </div>
-      <textarea class="ed-text" id="edText" spellcheck="false" autocapitalize="off"
-        aria-label="file editor"></textarea>
+      <textarea class="ed-text" id="edText" spellcheck="false" autocapitalize="off" aria-label="File editor"></textarea>
       <div class="ed-footer"><span class="ed-key">^S</span> save&nbsp;&nbsp;<span class="ed-key">^X</span> exit</div>
     </div>
+  </div>
 
-    <!-- resize grip -->
-    <div class="term-resize" id="termResize" aria-hidden="true"></div>
+  <div class="toasts" id="toasts" aria-live="polite"></div>
+
+  <!-- kernel panic (sudo rm -rf /) -->
+  <div class="panic-screen" id="panicScreen" hidden>
+    <pre id="panicLog"></pre>
   </div>
 
   <script src="site.config.js"></script>
-  <script src="script.js"></script>
-  <script src="effects.js"></script>
-  <script src="terminal.js"></script>
-  <script src="desktop.js"></script>
+  <script src="js/site.js"></script>
+  <script src="js/hero.js"></script>
+  <script src="js/clay.js"></script>
+  <script src="js/twin.js"></script>
+  <script src="js/console.js"></script>
 </body>
 
 </html>
